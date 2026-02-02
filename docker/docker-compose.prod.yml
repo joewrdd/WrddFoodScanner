@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.prod
+    container_name: wrdd_api
+    env_file:
+      - ../.env.prod
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+
+  celery:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.prod
+    container_name: wrdd_celery
+    env_file:
+      - ../.env.prod
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=4
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  celery-beat:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.prod
+    container_name: wrdd_celery_beat
+    env_file:
+      - ../.env.prod
+    restart: unless-stopped
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
